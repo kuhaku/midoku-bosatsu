@@ -13,7 +13,11 @@
     "tauri": "node scripts/tauri.mjs",
     "tauri:ios:init": "npm run tauri -- ios init",
     "tauri:ios:dev": "npm run tauri -- ios dev",
-    "tauri:ios:build": "npm run tauri -- ios build"
+    "tauri:ios:build": "npm run tauri -- ios build",
+    "tauri:android:init": "npm run tauri -- android init",
+    "tauri:android:dev": "npm run tauri -- android dev",
+    "tauri:android:emulator": "node scripts/run-android-emulator.mjs",
+    "tauri:android:build": "npm run tauri -- android build --debug --target aarch64 --apk"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4",

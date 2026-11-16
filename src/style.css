@@ -1446,7 +1446,8 @@ button:disabled { cursor: default; opacity: .45; }
 }
 
 @media (max-width: 800px) {
-  .timeline-layout { grid-template-columns: 1fr; }
+  .timeline-layout,
+  .timeline-layout.is-navigation-hidden { grid-template-columns: minmax(0, 1fr); }
   .timeline-navigation-toggle {
     display: none;
   }
@@ -1483,9 +1484,12 @@ button:disabled { cursor: default; opacity: .45; }
   }
   #new-post-button { display: none; }
   .text-search-bar { top: 64px; }
-  .timeline-content {
-    grid-column: auto;
+  .timeline-content,
+  .timeline-layout.is-navigation-hidden .timeline-content {
+    grid-column: 1;
     grid-row: auto;
+    min-width: 0;
+    overflow-x: auto;
   }
   .timeline-navigation button {
     width: auto;
@@ -1545,8 +1549,18 @@ button:disabled { cursor: default; opacity: .45; }
   .fixed-status-inner {
     padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
   }
-  .fixed-status-main { gap: 8px; }
-  .fixed-status-metric { gap: 5px; }
+  .fixed-status-main {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .fixed-status-metric {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 0 5px;
+    align-items: center;
+  }
+  .fixed-newest-post-button { grid-row: 1 / span 2; }
+  .fixed-status-metric .status-label { margin: 0; }
   .fixed-status-actions { gap: 6px; }
   .fixed-status-actions button { padding: 8px 10px; }
   .fixed-new-post-button { width: 40px; height: 40px; }
@@ -3011,4 +3025,68 @@ details.settings-section:not([open]) > .settings-section-heading .settings-secti
   min-height: 4em;
   padding: 10px;
   border: 1px solid var(--color-border);
+}
+
+/* Small phones: keep intrinsic form/button widths inside the viewport. */
+@media (max-width: 560px) {
+  html, body { min-width: 0; }
+  .app-shell { min-height: 100dvh; }
+
+  .text-search-bar { flex-wrap: wrap; }
+  .text-search-field { flex: 1 1 100%; min-width: 0; }
+  .text-search-input { width: 0; }
+
+  .settings-dialog,
+  .bbs-settings-dialog,
+  .general-settings-dialog,
+  .bbs-action-view-shell,
+  .keyword-notification-view .bbs-action-view-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100%;
+  }
+  .settings-dialog .general-settings-dialog,
+  .settings-dialog .bbs-settings-dialog {
+    height: 100%;
+    max-height: 100%;
+  }
+  .bbs-action-view-content { min-height: 0; min-width: 0; }
+  .bbs-action-view-header,
+  .settings-main-header,
+  .bbs-settings-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+  }
+  .bbs-action-view-header > *,
+  .settings-main-header > *,
+  .bbs-settings-header > * { min-width: 0; max-width: 100%; }
+  .bbs-action-view-header button { white-space: normal; }
+  .settings-tabs { flex-wrap: wrap; }
+  .settings-tab { padding-inline: 8px; }
+
+  .bbs-follow-post-form,
+  .bbs-new-post-site-picker { min-width: 0; padding: 12px 10px; }
+  .bbs-follow-post-fields { min-width: 0; }
+  .bbs-follow-subject-action-row { grid-template-columns: minmax(0, 1fr); }
+  .bbs-follow-post-actions { flex-wrap: wrap; }
+  .bbs-follow-post-actions > * { max-width: 100%; white-space: normal; }
+  .bbs-follow-post-field.is-compact-width {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .keyword-notification-columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .keyword-rule-list {
+    flex-direction: row;
+    max-height: 100px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border-soft);
+  }
+  .keyword-rule-list button { max-width: 220px; }
+  .keyword-rule-form,
+  .keyword-rule-form > label,
+  .keyword-rule-form fieldset { min-width: 0; }
 }

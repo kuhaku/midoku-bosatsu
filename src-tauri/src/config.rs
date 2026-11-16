@@ -4,7 +4,9 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{path::BaseDirectory, AppHandle, Manager};
+#[cfg(not(target_os = "android"))]
+use tauri::path::BaseDirectory;
+use tauri::{AppHandle, Manager};
 
 const GLOBAL_FILE: &str = "global.toml";
 const BBS_FILE: &str = "bbs.toml";
@@ -291,6 +293,13 @@ fn default_reply_notification_sound_kind() -> String {
     "default".to_owned()
 }
 
+#[cfg(target_os = "android")]
+fn bundled_config_path(app: &AppHandle, filename: &str) -> Result<PathBuf, String> {
+    let cache_dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    crate::android_resources::bundled_path(&cache_dir, filename)
+}
+
+#[cfg(not(target_os = "android"))]
 fn bundled_config_path(app: &AppHandle, filename: &str) -> Result<PathBuf, String> {
     let resource_path = format!("resources/{filename}");
     let resolved = app

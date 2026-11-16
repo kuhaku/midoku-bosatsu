@@ -7,7 +7,9 @@ use std::{
 
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
-use tauri::{path::BaseDirectory, AppHandle, Manager};
+#[cfg(not(target_os = "android"))]
+use tauri::path::BaseDirectory;
+use tauri::{AppHandle, Manager};
 
 use crate::{config::GlobalConfig, model::ParsedPost};
 
@@ -483,6 +485,12 @@ impl ReplyNotificationService {
                 .map_err(|e| format!("独自通知音ファイルを読み込めません: {e}"));
         }
 
+        #[cfg(target_os = "android")]
+        let resource_path = crate::android_resources::bundled_path(
+            &app.path().app_cache_dir().map_err(|e| e.to_string())?,
+            "notify.wav",
+        )?;
+        #[cfg(not(target_os = "android"))]
         let resource_path = app
             .path()
             .resolve("resources/notify.wav", BaseDirectory::Resource)

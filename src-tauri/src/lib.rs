@@ -1,3 +1,5 @@
+#[cfg(any(target_os = "android", test))]
+mod android_resources;
 mod bookmarks;
 mod config;
 mod fetcher;
