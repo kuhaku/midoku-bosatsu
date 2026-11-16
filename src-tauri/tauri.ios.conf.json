@@ -1,0 +1,9 @@
+{
+  "productName": "midoku-bosatsu",
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    }
+  }
+}

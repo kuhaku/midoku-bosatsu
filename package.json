@@ -10,7 +10,10 @@
     "test": "node --test src/*.test.mjs",
     "tauri:versions:check": "node scripts/verify-tauri-versions.mjs",
     "version:set": "node scripts/set-version.mjs",
-    "tauri": "tauri"
+    "tauri": "node scripts/tauri.mjs",
+    "tauri:ios:init": "npm run tauri -- ios init",
+    "tauri:ios:dev": "npm run tauri -- ios dev",
+    "tauri:ios:build": "npm run tauri -- ios build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4",

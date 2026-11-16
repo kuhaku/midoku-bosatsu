@@ -25,8 +25,30 @@ type StartupUpdateSequenceDependencies = {
   checkForAppUpdate: () => Promise<void>;
 };
 
+export function isMobileUserAgent(
+  userAgent: string,
+  platform: string,
+  maxTouchPoints: number,
+): boolean {
+  if (/iPhone|iPad|iPod|Android/i.test(userAgent)) return true;
+  // iPadOS reports a Macintosh user agent; distinguish it by touch support.
+  return platform === 'MacIntel' && maxTouchPoints > 1;
+}
+
+function isRunningOnMobile(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return isMobileUserAgent(
+    navigator.userAgent ?? '',
+    navigator.platform ?? '',
+    navigator.maxTouchPoints ?? 0,
+  );
+}
+
 const defaultDependencies: AppUpdateDependencies = {
   check: async () => {
+    // The updater / process plugins are desktop-only and are not
+    // registered on iOS/Android, where updates come from the store.
+    if (isRunningOnMobile()) return null;
     const { check } = await import('@tauri-apps/plugin-updater');
     return check();
   },
