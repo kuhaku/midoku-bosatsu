@@ -1888,12 +1888,16 @@ details.settings-section:not([open]) > .settings-section-heading .settings-secti
   }
   .bbs-settings-header { padding: 14px; }
   .bbs-settings-header p { display: none; }
+  .settings-shell,
+  .bbs-settings-shell,
   .bbs-settings-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bbs-settings-body {
     grid-template-rows: auto minmax(0, 1fr);
   }
   .bbs-settings-sidebar {
-    max-height: 180px;
+    overflow: clip;
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
   }
@@ -1902,6 +1906,8 @@ details.settings-section:not([open]) > .settings-section-heading .settings-secti
     grid-auto-flow: column;
     grid-auto-columns: minmax(190px, 65vw);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pinch-zoom;
     padding: 7px 10px;
   }
   .settings-section { padding: 16px 14px; }
