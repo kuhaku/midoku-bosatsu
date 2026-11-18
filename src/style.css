@@ -1550,7 +1550,7 @@ button:disabled { cursor: default; opacity: .45; }
     padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
   }
   .fixed-status-main {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 8px;
   }
   .fixed-status-metric {
