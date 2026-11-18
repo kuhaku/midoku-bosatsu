@@ -610,6 +610,11 @@ button:disabled { cursor: default; opacity: .45; }
 }
 
 @media (hover: none) and (pointer: coarse) {
+  main.app-shell {
+    padding-left: max(2px, env(safe-area-inset-left));
+    padding-right: max(2px, env(safe-area-inset-right));
+  }
+
   .bbs-participant-counts {
     column-gap: 6px;
     padding-inline: 8px;
