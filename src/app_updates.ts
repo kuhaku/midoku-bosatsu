@@ -35,7 +35,7 @@ export function isMobileUserAgent(
   return platform === 'MacIntel' && maxTouchPoints > 1;
 }
 
-function isRunningOnMobile(): boolean {
+export function isRunningOnMobile(): boolean {
   if (typeof navigator === 'undefined') return false;
   return isMobileUserAgent(
     navigator.userAgent ?? '',

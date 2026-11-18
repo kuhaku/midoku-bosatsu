@@ -12,6 +12,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { setupBookmarkNavigation } from './bookmark_navigation.ts';
 import { confirm as confirmDialog, open, save } from '@tauri-apps/plugin-dialog';
 import './style.css';
+import { setupPullToReload } from './pull_to_reload.ts';
 import {
   checkForAppUpdate,
   checkForManualAppUpdate,
@@ -19,6 +20,7 @@ import {
   formatAppUpdateDate,
   formatUpdateNotes,
   getUpdateNotes,
+  isRunningOnMobile,
   installAppUpdate,
   type AppUpdate,
 } from './app_updates.ts';
@@ -466,6 +468,7 @@ app.innerHTML = `
         </div>
 
         <section class="timeline-card">
+          <div id="pull-reload-hint" class="pull-reload-hint" hidden></div>
           <div id="bbs-participant-counts" class="bbs-participant-counts" aria-label="各掲示板の現在の参加者" hidden></div>
           <div id="notice" class="notice">掲示板へ接続しています…</div>
           <div id="posts" class="posts" aria-live="polite"></div>
@@ -7056,6 +7059,19 @@ shortcutKeyListButton.addEventListener('click', openShortcutKeyListView);
 reloadButton.addEventListener('click', () => {
   void runFetchCycle(false);
 });
+
+if (isRunningOnMobile()) {
+  const hint = mustElement<HTMLElement>('#pull-reload-hint');
+  setupPullToReload(
+    mustElement<HTMLElement>('.timeline-card'),
+    () => window.scrollY <= 0 && !reloadButton.disabled,
+    message => {
+      if (hint.textContent !== message) hint.textContent = message;
+      hint.hidden = !message;
+    },
+    () => reloadButton.click(),
+  );
+}
 
 unreadJumpButton.addEventListener('click', () => {
   jumpToUnreadBoundary();
