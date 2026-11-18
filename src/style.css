@@ -609,6 +609,27 @@ button:disabled { cursor: default; opacity: .45; }
   font-variant-numeric: tabular-nums;
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .bbs-participant-counts {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .bbs-participant-count {
+    column-gap: 2px;
+  }
+}
+
+@media (max-width: 320px) and (hover: none) and (pointer: coarse) {
+  .bbs-participant-counts {
+    padding-inline: 0;
+  }
+
+  .bbs-participant-counts,
+  .bbs-participant-count {
+    column-gap: 0;
+  }
+}
 
 .notice {
   margin: 20px;
