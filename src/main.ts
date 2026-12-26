@@ -1,3 +1,4 @@
+import { formatPostTimestamp } from './post_timestamp.ts';
 import type { KeywordTargets } from './keyword_notification.ts';
 import { removeOneUrlParameter } from './post_url_parameters.ts';
 import { convertPostBodyToHalfwidth } from './post_halfwidth.ts';
@@ -89,7 +90,7 @@ import {
 import { bbsTimelineMenuItems } from './bbs_timeline_menu.ts';
 import { participantCountItems } from './bbs_participant_counts.ts';
 import { formatCopiedPostFirstLine } from './post_copy_format.ts';
-import { isReferencePostLink } from './post_link_actions.ts';
+import { isReferencePostLink, removeMobileReferenceField } from './post_link_actions.ts';
 import {
   nextPostContextMenuIndex,
   pointerHitsTextRect,
@@ -1562,6 +1563,8 @@ let textSearchIndex = -1;
 let textSearchHistory = loadTextSearchHistory();
 let textSearchHistoryIndex = -1;
 let currentPostKey: string | null = null;
+const mobilePlatform = isRunningOnMobile();
+const showPostHeaderActions = !mobilePlatform;
 const isMacKeyboard = /Mac|iPhone|iPad|iPod/i.test(navigator.platform) || /Macintosh|Mac OS X/i.test(navigator.userAgent);
 const postsByKey = new Map<string, ParsedPost>();
 const pendingKeywordPosts = new Map<string, ParsedPost>();
@@ -2775,6 +2778,7 @@ function buildSafePostBody(
   // 掲示板HTML中のIMGタグは droppedHtmlTags で破棄し、画像URLだけをサムネイル候補にする。
   const template = document.createElement('template');
   template.innerHTML = post.body_html;
+  const hidReferenceField = mobilePlatform && removeMobileReferenceField(template.content);
   const baseUrl = siteBaseUrls.get(post.site_id);
   appendSanitizedNodes(template.content, body, baseUrl, post.site_id);
 
@@ -2786,7 +2790,7 @@ function buildSafePostBody(
   }
 
   // 壊れたHTML等で何も残らなかった場合は必ずテキストへfallbackする。
-  if (!body.hasChildNodes() && post.body_text) {
+  if (!hidReferenceField && !body.hasChildNodes() && post.body_text) {
     appendTextWithQuoteStyling(post.body_text, body, true);
   }
 
@@ -3571,10 +3575,11 @@ function buildPostDateActions(post: ParsedPost, includeNotification = true): HTM
 
   const time = document.createElement('time');
   time.className = 'post-time';
-  time.textContent = post.posted_at_raw || '-';
+  time.textContent = formatPostTimestamp(post.posted_at_raw, mobilePlatform);
   if (post.posted_at) time.dateTime = post.posted_at;
 
   dateActions.append(time);
+  if (!showPostHeaderActions) return dateActions;
   appendPostActionLinks(post, dateActions);
   if (includeNotification) {
     const notificationButton = createReplyNotificationButton(post);
@@ -4758,7 +4763,7 @@ function buildTreeHeader(group: TreeDisplayGroup): HTMLElement {
 
   const threadSource = group.posts.find((post) => Boolean(post.thread_url)) ?? group.threadPost;
   header.append(createTreeActionLink(threadSource, 'thread'));
-  header.append(document.createTextNode(`　更新日：${group.latestPost.posted_at_raw || '-'}　記事数：${group.posts.length}`));
+  header.append(document.createTextNode(`　更新日：${formatPostTimestamp(group.latestPost.posted_at_raw, mobilePlatform)}　記事数：${group.posts.length}`));
   header.append(document.createTextNode('　'));
   header.append(createThreadHideLink(group.threadPost));
 
@@ -4827,7 +4832,7 @@ function buildTreeNodeArticle(
   const firstLine = document.createElement('div');
   firstLine.className = 'tree-post-first-line';
   firstLine.append(document.createTextNode(`　${headerPrefix}`));
-  firstLine.append(createTreeActionLink(post, 'follow'));
+  if (showPostHeaderActions) firstLine.append(createTreeActionLink(post, 'follow'));
 
   const treeTitle = validTreeTitle(post.title);
   if (treeTitle) {
@@ -4847,13 +4852,15 @@ function buildTreeNodeArticle(
 
   const time = document.createElement('time');
   time.className = 'post-time tree-post-time';
-  time.textContent = post.posted_at_raw || '-';
+  time.textContent = formatPostTimestamp(post.posted_at_raw, mobilePlatform);
   if (post.posted_at) time.dateTime = post.posted_at;
   firstLine.append(time);
-  firstLine.append(document.createTextNode('　'));
-  firstLine.append(createTreeActionLink(post, 'follow'));
-  firstLine.append(document.createTextNode('　'));
-  firstLine.append(createTreeActionLink(post, 'thread'));
+  if (showPostHeaderActions) {
+    firstLine.append(document.createTextNode('　'));
+    firstLine.append(createTreeActionLink(post, 'follow'));
+    firstLine.append(document.createTextNode('　'));
+    firstLine.append(createTreeActionLink(post, 'thread'));
+  }
 
   if (rightAlignPostActions) {
     const actionGroup = document.createElement('span');
@@ -4864,18 +4871,22 @@ function buildTreeNodeArticle(
       unreadBadge.textContent = '未読';
       actionGroup.append(unreadBadge);
     }
-    const notificationButton = createReplyNotificationButton(post);
-    if (notificationButton) actionGroup.append(notificationButton);
-    if (config?.global.post_saving_enabled ?? true) {
-      actionGroup.append(createSavePostButton(post));
+    if (showPostHeaderActions) {
+      const notificationButton = createReplyNotificationButton(post);
+      if (notificationButton) actionGroup.append(notificationButton);
+      if (config?.global.post_saving_enabled ?? true) {
+        actionGroup.append(createSavePostButton(post));
+      }
     }
     applyReplyNotificationPostPresentation(article, firstLine, post, unread);
     if (actionGroup.childElementCount > 0) firstLine.append(actionGroup);
   } else {
-    const notificationButton = createReplyNotificationButton(post);
-    if (notificationButton) firstLine.append(document.createTextNode('　'), notificationButton);
-    if (config?.global.post_saving_enabled ?? true) {
-      firstLine.append(document.createTextNode('　'), createSavePostButton(post));
+    if (showPostHeaderActions) {
+      const notificationButton = createReplyNotificationButton(post);
+      if (notificationButton) firstLine.append(document.createTextNode('　'), notificationButton);
+      if (config?.global.post_saving_enabled ?? true) {
+        firstLine.append(document.createTextNode('　'), createSavePostButton(post));
+      }
     }
     if (unread) {
       firstLine.append(document.createTextNode('　'));
@@ -5151,9 +5162,11 @@ function renderPosts(): void {
         primaryMeta.append(unreadBadge);
       }
       applyReplyNotificationPostPresentation(article, primaryMeta, post, unread);
-      const notificationButton = createReplyNotificationButton(post);
-      if (notificationButton) primaryMeta.append(notificationButton);
-      if (config?.global.post_saving_enabled ?? true) primaryMeta.append(createSavePostButton(post));
+      if (showPostHeaderActions) {
+        const notificationButton = createReplyNotificationButton(post);
+        if (notificationButton) primaryMeta.append(notificationButton);
+        if (config?.global.post_saving_enabled ?? true) primaryMeta.append(createSavePostButton(post));
+      }
       meta.append(primaryMeta);
 
       article.append(meta, buildSafePostBody(post, false));
