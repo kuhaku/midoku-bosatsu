@@ -1,35 +1,48 @@
 name: Update Homebrew packages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/homebrew.yml
-      - scripts/generate-homebrew-*.mjs
-      - scripts/homebrew-release.mjs
   release:
-    types: [released]
+    types: [published, released, edited, deleted, unpublished, prereleased]
+  # Latest can be reassigned without a dedicated GitHub Actions event.
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: homebrew-packages
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.latest.outputs.matrix }}
+    steps:
+      - name: Compare Latest with the packages on main
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/release.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/latest")
+          if [ "$status" = 404 ]; then echo "No stable release"; exit 0; fi
+          if [ "$status" != 200 ]; then echo "Latest returned HTTP $status"; exit 1; fi
+          gh repo clone "$GITHUB_REPOSITORY" tap -- --depth=1 --branch main --filter=blob:none --sparse
+          cd tap
+          git sparse-checkout set scripts Casks Formula
+          node scripts/homebrew-latest.mjs < "$RUNNER_TEMP/release.json" >> "$GITHUB_OUTPUT"
+
   update:
+    needs: check
+    if: needs.check.outputs.matrix != ''
+    permissions:
+      contents: write
     strategy:
       # Both jobs push to main. Clone the latest commit after the previous job finishes.
       max-parallel: 1
       fail-fast: false
-      matrix:
-        include:
-          - runner: macos-latest
-            type: cask
-            directory: Casks
-          - runner: ubuntu-24.04
-            type: formula
-            directory: Formula
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     env:
       PACKAGE: ${{ matrix.directory }}/midoku-bosatsu.rb
@@ -82,4 +95,11 @@ jobs:
         working-directory: tap
         env:
           GH_TOKEN: ${{ github.token }}
-        run: git push origin HEAD:main
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/latest.json"
+          node "scripts/generate-homebrew-$TYPE.mjs" < "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/latest.rb"
+          if ! cmp -s "$PACKAGE" "$RUNNER_TEMP/latest.rb"; then
+            echo "Latest changed during installation. Skipping outdated package."
+            exit 0
+          fi
+          git push origin HEAD:main
