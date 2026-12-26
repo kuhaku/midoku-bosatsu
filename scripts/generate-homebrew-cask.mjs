@@ -1,25 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { stableRelease } from './homebrew-release.mjs';
 
 export function generateCask(release) {
-  const version = /^app-v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
-  if (!version || release.draft !== false || release.prerelease !== false) {
-    throw new Error('Expected a published stable app-vX.Y.Z release');
-  }
-
-  function checksum(arch) {
-    const name = `midoku-bosatsu_${version}_${arch}.dmg`;
-    const asset = release.assets.find((item) => item.name === name);
-    const digest = /^sha256:([a-f0-9]{64})$/.exec(asset?.digest)?.[1];
-    if (!digest) throw new Error(`Missing DMG or SHA-256 digest for ${name}`);
-    return digest;
-  }
+  const { version, checksum } = stableRelease(release);
 
   return `cask "midoku-bosatsu" do
   arch arm: "aarch64", intel: "x64"
 
   version "${version}"
-  sha256 arm:   "${checksum('aarch64')}",
-         intel: "${checksum('x64')}"
+  sha256 arm:   "${checksum(`midoku-bosatsu_${version}_aarch64.dmg`)}",
+         intel: "${checksum(`midoku-bosatsu_${version}_x64.dmg`)}"
 
   url "https://github.com/kuhaku/midoku-bosatsu/releases/download/app-v#{version}/midoku-bosatsu_#{version}_#{arch}.dmg"
   name "未読菩薩"

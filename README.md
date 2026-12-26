@@ -42,23 +42,37 @@
 - Apple silicon: ファイル名に `aarch64.dmg` とついてるやつ
 - Intel: ファイル名に `x64.dmg` とついてるやつ
 
+Apple siliconとIntelともにHomebrewにも対応してます。
+
 > [!IMPORTANT]
 > Apple税を払ってないのでApple Developer証明書がありません(;´Д`)
-> なので、アプリを実行するには以下の手順が必要となります。
+> なので、アプリを実行するには実行ファイルへの権限付与が必要となります。
 
-#### ターミナルでやる場合
+#### ターミナルでインスコする場合
 
-以下を実行
+以下のコマンドを実行
 
 ```sh
+# Homebrewのインスコ
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Homebrewの取得先に未読菩薩を追加
+brew tap kuhaku/midoku-bosatsu https://github.com/kuhaku/midoku-bosatsu.git
+
+# Homebrewで未読菩薩をインスコ
+brew install --cask kuhaku/midoku-bosatsu/midoku-bosatsu
+
+# 未読菩薩に権限を付与
 xattr -cr /Applications/midoku-bosatsu.app
 ```
 
-#### GUIでやる場合
+#### GUIでインスコする場合
 
-1. アプリ (`.app` ファイル) をダブルクリックします (警告が出ますがゴミ箱に捨てないでください)
-2. macOSの `システム設定.app` を開きます
-3. `システム設定.app` の左側のナビの「プライバシーとセキュリティ」を選択し、「このまま開く」で許可します
+1. [Releasesのページ](https://github.com/kuhaku/midoku-bosatsu/releases)から最新版の `.dmg` をダウンロード (Apple silicon対応版はファイル名に `aarch64.dmg` とついてるやつ、Intel対応版はファイル名に `x64.dmg` とついてるやつ)
+2. ダウンロードしたdmgファイルをダブルクリックして `midoku-bosatsu.app` を `アプリケーション` ディレクトリにコピー
+3. コピーした `midoku-bosatsu.app` をダブルクリック (警告が出ますがゴミ箱に捨てないでください)
+4. macOSの システム設定.app を開きます
+5. システム設定.app の左側のナビの「プライバシーとセキュリティ」を選択し、「このまま開く」で許可します
 
 ### Linux
 
@@ -74,7 +88,7 @@ chmod 755 midoku-bosatsu*.AppImage
 
 #### Debian 系
 
-APT で管理できるようになりました。
+APT を使う場合
 
 ```sh
 # 1. 公開鍵のインポート
@@ -86,4 +100,11 @@ echo "deb [signed-by=/usr/share/keyrings/midoku-bosatsu-keyring.gpg] https://kuh
 # 3. インストール
 sudo apt-get update
 sudo apt-get install midoku-bosatsu
+```
+
+Homebrewを使う場合
+
+```sh
+brew tap kuhaku/midoku-bosatsu https://github.com/kuhaku/midoku-bosatsu.git
+brew install --formula kuhaku/midoku-bosatsu/midoku-bosatsu
 ```

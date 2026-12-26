@@ -1,11 +1,12 @@
-name: Update Homebrew Cask
+name: Update Homebrew packages
 
 on:
   push:
     branches: [main]
     paths:
       - .github/workflows/homebrew.yml
-      - scripts/generate-homebrew-cask.mjs
+      - scripts/generate-homebrew-*.mjs
+      - scripts/homebrew-release.mjs
   release:
     types: [released]
   workflow_dispatch:
@@ -13,34 +14,72 @@ on:
 permissions:
   contents: write
 
-concurrency: homebrew-cask
+concurrency: homebrew-packages
 
 jobs:
   update:
-    runs-on: macos-latest
+    strategy:
+      # Both jobs push to main. Clone the latest commit after the previous job finishes.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            type: cask
+            directory: Casks
+          - runner: ubuntu-24.04
+            type: formula
+            directory: Formula
+    runs-on: ${{ matrix.runner }}
     env:
-      GH_TOKEN: ${{ github.token }}
+      PACKAGE: ${{ matrix.directory }}/midoku-bosatsu.rb
+      TYPE: ${{ matrix.type }}
     steps:
-      - name: Generate Cask from the latest stable release
+      - name: Set up Homebrew on Linux
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v brew >/dev/null; then
+            if ! test -x /home/linuxbrew/.linuxbrew/bin/brew; then
+              NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            fi
+            echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          fi
+
+      - name: Generate package from the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh auth setup-git
           gh repo clone "$GITHUB_REPOSITORY" tap -- --depth=1 --branch main
           cd tap
-          mkdir -p Casks
+          mkdir -p "$(dirname "$PACKAGE")"
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
-          node scripts/generate-homebrew-cask.mjs < "$RUNNER_TEMP/release.json" > Casks/midoku-bosatsu.rb
-          test -s Casks/midoku-bosatsu.rb
-          ruby -c Casks/midoku-bosatsu.rb
+          node "scripts/generate-homebrew-$TYPE.mjs" < "$RUNNER_TEMP/release.json" > "$PACKAGE"
+          test -s "$PACKAGE"
+          ruby -c "$PACKAGE"
 
-      - name: Test installation and publish changed Cask
+      - name: Test installation of changed package
+        id: install
         working-directory: tap
         run: |
-          git add Casks/midoku-bosatsu.rb
+          git add "$PACKAGE"
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update midoku-bosatsu Homebrew Cask"
+          git commit -m "Update midoku-bosatsu Homebrew $TYPE"
           brew tap kuhaku/midoku-bosatsu "file://$PWD"
-          brew install --cask --appdir="$RUNNER_TEMP" kuhaku/midoku-bosatsu/midoku-bosatsu
-          test -d "$RUNNER_TEMP/midoku-bosatsu.app"
-          git push origin HEAD:main
+          if [ "$TYPE" = cask ]; then
+            brew install --cask --appdir="$RUNNER_TEMP" kuhaku/midoku-bosatsu/midoku-bosatsu
+            test -d "$RUNNER_TEMP/midoku-bosatsu.app"
+          else
+            brew install --formula kuhaku/midoku-bosatsu/midoku-bosatsu
+            brew test kuhaku/midoku-bosatsu/midoku-bosatsu
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish tested package
+        if: steps.install.outputs.changed == 'true'
+        working-directory: tap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push origin HEAD:main
